@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码圣诞树</title>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+        }
+        .info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">Merry Christmas</div>
+    <script>
+        // 初始化场景、相机、渲染器
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 5;
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // 轨道控制器
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        // 生成圣诞树主体粒子
+        const treeVertexCount = 5000;
+        const treeGeometry = new THREE.BufferGeometry();
+        const treeVertices = [];
+        const treeColors = [];
+        const color = new THREE.Color();
+
+        // 构建圣诞树主体
+        for (let i = 0; i < treeVertexCount; i++) {
+            const y = (Math.random() - 0.5) * 4;
+            const r = Math.sqrt(1 - y * y / 4) * 2 * (1 - Math.abs(y) / 4);
+            const theta = Math.random() * Math.PI * 2;
+            const x = r * Math.cos(theta);
+            const z = r * Math.sin(theta);
+
+            treeVertices.push(x, y, z);
+
+            // 颜色渐变，顶部偏粉，底部偏白
+            const colorFactor = (y + 2) / 4;
+            color.setRGB(1, colorFactor * 0.6, colorFactor * 0.9);
+            treeColors.push(color.r, color.g, color.b);
+        }
+
+        treeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(treeVertices, 3));
+        treeGeometry.setAttribute('color', new THREE.Float32BufferAttribute(treeColors, 3));
+
+        const treeMaterial = new THREE.PointsMaterial({
+            size: 0.05,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.8
+        });
+
+        const tree = new THREE.Points(treeGeometry, treeMaterial);
+        scene.add(tree);
+
+        // 树顶爱心
+        const heartGeometry = new THREE.ShapeGeometry(
+            new THREE.Shape()
+                .moveTo(0, 0.5)
+                .bezierCurveTo(0.5, 0.5, 0.5, 0, 1, 0)
+                .bezierCurveTo(0.5, -0.5, 0, 0, 0, 0.5)
+        );
+        heartGeometry.scale(0.5, 0.5, 0.5);
+        heartGeometry.translate(0, 2.2, 0);
+
+        const heartMaterial = new THREE.MeshBasicMaterial({ color: 0xff3399 });
+        const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+        scene.add(heart);
+
+        // 底部圆环
+        const ringGeometry = new THREE.RingGeometry(1, 2, 64);
+        const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
+        const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+        ring.rotation.x = -Math.PI / 2;
+        scene.add(ring);
+
+        // 光源
+        const light = new THREE.PointLight(0xff3399, 1, 100);
+        light.position.set(0, 2, 5);
+        scene.add(light);
+
+        const ambientLight = new THREE.AmbientLight(0x222222);
+        scene.add(ambientLight);
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // 窗口大小调整
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
